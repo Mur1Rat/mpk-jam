@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>MPK Jam Web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a playful instrument, confident and dark like the hardware
+   IDEA: the page behaves like the MPK mini's own top panel — black body, red end caps, pads and keys
+   PICTURE: live pad grid and a two-octave keyboard that light up as you play
+   COLOUR and TYPE: matte black #121214, MPK red #e3262e, key white #f4f4f2; Archivo for names, Inter for text
+   LAYOUT: header strip, two instrument columns (drums | keys), keyboard full width at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ecebe8,#0c0c0e);--body:light-dark(#18181b,#141417);--panel:light-dark(#232327,#1c1c20);
+--chip:light-dark(#2d2d32,#26262b);--ink:#f2f2f0;--dim:#9a9aa3;--red:#e3262e;--side:#ffcc00;--blue:#4aa8ff;--ok:#3ddc84;--kw:calc(100% / var(--whites,15));--bw:calc(var(--kw) * .62)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--body);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.deck{min-height:calc(100dvh - 40px);width:min(100%,1840px);margin:0 auto;background:var(--body);position:relative;display:flex;flex-direction:column;
+  padding:14px clamp(12px,3vw,48px) 10px}
+footer{width:min(100%,1840px);margin:0 auto;padding:0 clamp(12px,3vw,48px) 14px;color:var(--dim);font-size:13px;height:40px}
+footer a{color:inherit}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:16px}
+.logo{font:800 clamp(26px,3.4vw,38px)/1 Archivo,sans-serif;letter-spacing:-.02em}
+.logo b{font-weight:500;color:var(--dim)}
+.st{font-size:14px;padding:6px 12px;border-radius:99px;background:var(--chip);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.st.ok{color:var(--ok)}.st.bad{color:#ff8a80}.st.wait{color:#ffd166}
+.grow{flex:1}
+.icon{min-height:44px;padding:0 16px;border-radius:10px;background:var(--chip);font-weight:600}
+.icon:hover{background:#33333a}
+#start{position:fixed;inset:0;z-index:5;background:#0c0c0ecc;backdrop-filter:blur(3px);display:grid;place-items:center;
+  font:700 clamp(20px,3vw,30px) Archivo,sans-serif}
+#start span{background:var(--red);padding:18px 30px;border-radius:14px;box-shadow:0 8px 30px #e3262e55}
+#start[hidden]{display:none}
+.cols{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:18px}
+.panel.fx h2{color:var(--ok)}
+.side{width:460px;display:flex;flex-direction:column;gap:18px;transition:width .2s;min-height:0}
+.side .panel.fx{flex:2;min-height:0}
+.panel.out{flex:1;min-height:170px}
+.panel.out h2{color:#d8c47a;display:flex;align-items:center;gap:6px}
+.panel.out h2 small{margin-left:auto;font-variant-numeric:tabular-nums}
+#fxKnobs{grid-auto-rows:1fr}
+.fxk{min-height:190px}
+.fxk{justify-content:space-between}
+#fxKnobs{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#viz{flex:1;min-height:0;display:flex;gap:10px;background:#09090a;border-radius:10px;padding:10px}
+.vmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.cv{position:relative;min-height:0}.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cv.sp{flex:2.2}.cv.wv{flex:1.2}.cv.mt{flex:none;width:28px}
+
+.fxk{background:#09090a;border-radius:10px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.fxtop{align-self:stretch;display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+.fxtop b{font:700 12px Archivo,sans-serif;letter-spacing:.06em;color:var(--ink)}
+.dial{width:min(64px,100%);height:64px;flex:none;cursor:ns-resize;touch-action:none}
+.dial .track{fill:none;stroke:#2a2a30;stroke-width:6;stroke-linecap:round}
+.dial .fill{fill:none;stroke:var(--ok);stroke-width:6;stroke-linecap:round}
+.dial .needle{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.fxhint{color:var(--dim);font-size:12px}
+.fxk{cursor:pointer;user-select:none;transition:box-shadow .15s;justify-content:flex-start!important;gap:4px!important}
+.fxk:hover{box-shadow:inset 0 0 0 1px #ffffff1a}
+.fxk{position:relative}
+.fxk .fxtop{position:absolute;left:9px;right:9px;bottom:6px;pointer-events:none;align-self:auto}
+.fxtop kbd{margin-left:auto;font:600 10px ui-monospace,Consolas,monospace;color:var(--dim);border:1px solid #ffffff22;border-radius:4px;padding:0 4px;line-height:16px}
+.fxh{align-self:stretch;min-height:0;display:flex;flex-direction:column;align-items:center;border-radius:8px;padding:4px 5px;
+  flex:0 0 74px;transition:flex .28s cubic-bezier(.3,.7,.2,1);overflow:hidden}
+.fxh.on{flex:1 1 0}
+.fxh{border-radius:0}.fxh:not(.on){border-top:1px solid #ffffff14}
+.fxh:not(.on) .fxhh{opacity:.55}
+.fxh:not(.on):hover .fxhh{opacity:.85}
+.fxhh{align-self:stretch;display:flex;align-items:center;gap:5px;min-width:0}
+.fxhh i{font:700 10px Archivo,sans-serif;font-style:normal;color:var(--dim)}
+.fxhh b{font:600 11.5px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.fxh .fxv{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;line-height:14px}
+.fxh:not(.on) .fxv{display:none}
+.fxh.on .fxhh i,.fxh.on .fxv{color:var(--ok)}
+.fxh .dial{flex:1;min-height:0;width:100%;height:auto;max-height:70px}
+.fxh:not(.on) .dial{width:58%;max-height:none;cursor:pointer}
+.fxh .dial .track,.fxh .dial .fill{stroke-width:var(--sw,6)}
+.fxh:not(.on) .dial .fill{stroke:#2f8f5b}
+.fxh:not(.on) .dial .track{stroke:#232328}
+.fxh .fxreset{width:20px;height:20px;font-size:12px}
+
+.fxreset{all:unset;cursor:pointer;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:var(--chip);color:var(--dim);font-size:13px}
+.fxreset:hover{color:var(--ink)}
+.fxhead{display:flex;align-items:center}
+.fxall{margin-left:auto;min-height:30px;padding:0 12px;border-radius:8px;background:var(--chip);color:var(--ink);font:600 12.5px Inter,sans-serif;letter-spacing:0}
+.fxall:hover{background:#34343a}
+.panel{background:var(--panel);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel h2{margin:0;font:700 14px Archivo,sans-serif;letter-spacing:.06em;color:var(--red)}
+.panel.keys h2{color:var(--blue)}
+.panel h2 small{font:600 12px Inter,sans-serif;color:var(--dim);letter-spacing:0;margin-left:6px}
+.pick{display:flex;gap:8px;align-items:stretch}
+.wheel{position:relative;flex:1;height:230px;overflow:hidden;border-radius:12px;background:#121215;cursor:ns-resize;
+  -webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.track{position:absolute;left:0;right:0;top:0;will-change:transform}
+.row{height:46px;display:flex;align-items:center;gap:10px;padding:0 16px;opacity:.45;cursor:pointer;white-space:nowrap}
+.row i{font-style:normal;color:var(--dim);font-size:13px;min-width:22px;text-align:right}
+.row b{font-weight:500;font-size:16px;overflow:hidden;text-overflow:ellipsis;flex:1}
+.row em{font-style:normal;color:var(--dim);font-size:12.5px}
+.row.cur{opacity:1}.row.cur b{font:800 clamp(20px,2.4vw,26px)/1 Archivo,sans-serif}.row.cur i{color:var(--ink)}
+.lens{position:absolute;left:6px;right:6px;top:92px;height:46px;border:2px solid var(--red);border-radius:10px;pointer-events:none;transition:border-color .15s}
+.keys .lens{border-color:var(--blue)}
+.wheel.pending .lens{border-color:#ffd166}
+.row.first{box-shadow:inset 0 2px 0 #ffffff30}
+.wheel::after{content:attr(data-edge);position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:12.5px;color:#ffd166;opacity:0;transition:opacity .2s;pointer-events:none}
+.wheel.edge::after{opacity:1}
+.wheel.bump .track{animation:bump .18s ease-out}
+@keyframes bump{30%{margin-top:6px}100%{margin-top:0}}.wheel.pending .row.cur b{color:#ffd166}
+.arrows{display:flex;flex-direction:column;gap:6px}.arrows .arrow{flex:1;height:auto;min-height:44px}
+.stage{flex:1;display:flex;flex-direction:column;gap:10px}
+.kbwrap{flex:1;display:flex;flex-direction:column;gap:8px}
+.now .name{flex:1;font:800 clamp(24px,3vw,34px)/1.05 Archivo,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{color:var(--dim);font-size:14px;margin-top:-6px}
+.arrow{width:48px;height:48px;border-radius:12px;background:var(--chip);font-size:18px}
+.arrow:hover{background:#34343a}
+.list{max-height:230px;overflow:auto;padding-right:4px}
+.list h4{margin:10px 0 6px;font:600 13px Inter,sans-serif;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:6px 12px;border-radius:9px;background:var(--chip);font-size:14px}
+.chip:hover{background:#35353b}
+.chip.on{background:var(--red);font-weight:600}
+.chip i{font-style:normal;color:var(--dim);margin-right:6px;font-size:12px}.chip.on i{color:inherit;opacity:.75}
+.name.pending{color:#ffd166}
+.keys .chip.on{background:var(--blue);color:#06131f}
+.padhead{display:flex;align-items:center;justify-content:space-between;color:var(--dim);font-size:14px}
+.padhead button{min-height:36px;padding:0 14px;border-radius:9px;background:var(--chip);color:var(--ink);font-weight:600}
+#pads{flex:1;display:flex;flex-direction:column;gap:8px}
+.bank{flex:1;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:6px;border-radius:12px;border:2px solid transparent;transition:opacity .2s,border-color .2s;opacity:.45}
+.bank.on{opacity:1;border-color:#e3262e88;background:#e3262e10}
+.bank .bl{writing-mode:vertical-rl;transform:rotate(180deg);display:grid;place-items:center;font:700 12px Archivo,sans-serif;color:var(--dim);letter-spacing:.08em}
+.bank.on .bl{color:var(--red)}
+.bank .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:6px}
+.pad{min-height:56px;border-radius:10px;background:#0e0e10;box-shadow:inset 0 -4px 0 #000,inset 0 1px 0 #ffffff14;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:6px;font-size:13.5px;font-weight:600;text-align:center;position:relative}
+.pad span{position:absolute;top:5px;left:8px;font-size:11px;color:var(--dim);font-weight:500}
+.pad.hit{animation:hit .35s ease-out}
+@keyframes hit{from{background:var(--red);box-shadow:0 0 22px #e3262e99}to{background:#0e0e10}}
+.vol{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:14px;margin:4px 0 10px}
+.vol input{--c:var(--red);--p:75%;flex:1;-webkit-appearance:none;appearance:none;height:18px;border-radius:4px;cursor:pointer;
+  background:linear-gradient(to right,var(--c) 0 var(--p),#09090a var(--p) 100%);box-shadow:inset 0 0 0 1px #ffffff14}
+.keys .vol input{--c:var(--blue)}
+.vol input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:26px;border-radius:3px;background:var(--ink);box-shadow:0 1px 4px #000a}
+.vol input::-moz-range-thumb{width:12px;height:26px;border:0;border-radius:3px;background:var(--ink);box-shadow:0 1px 4px #000a}
+.vol input::-moz-range-track{background:transparent}
+.kbwrap{background:#09090a;border-radius:10px;padding:8px}
+#kbmini{position:relative;display:flex;height:30px;flex:none;opacity:.75}
+.mw{flex:1;background:#8d8d92;margin:0 .5px;border-radius:0 0 2px 2px;position:relative}
+.mw s{position:absolute;bottom:1px;left:0;right:0;text-align:center;text-decoration:none;font:600 8px Inter,sans-serif;color:#3a3a40}
+.mb{position:absolute;top:0;height:58%;width:calc(100% / var(--mwhites) * .62);transform:translateX(-50%);background:#1d1d21;border-radius:0 0 2px 2px;z-index:1}
+.mw.down{background:#7fb6e6}.mb.down{background:#3e7db4}
+.mwin{position:absolute;top:-3px;bottom:-3px;border:2px solid #4aa8ff99;border-radius:5px;pointer-events:none;z-index:2;transition:left .2s,width .2s}
+#kb{position:relative;display:flex;flex:1;min-height:180px}
+.wk{flex:1;background:var(--ink);border-radius:0 0 7px 7px;margin:0 1px;box-shadow:inset 0 -6px 0 #d4d4cf}
+.wk.down{background:var(--blue);box-shadow:inset 0 -2px 0 #2a7fd4}
+.wk{position:relative}.wk s{position:absolute;bottom:8px;left:0;right:0;text-align:center;text-decoration:none;font-size:11px;color:#8a8a90}
+.bk{position:absolute;top:0;width:var(--bw);height:60%;background:#111;border-radius:0 0 6px 6px;box-shadow:inset 0 -5px 0 #2b2b30;z-index:2}
+.bk.down{background:var(--blue)}
+#hint{color:var(--dim);font-size:13px;margin:12px 2px 0}
+#settings{position:fixed;inset:0;z-index:9;background:#000a;backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
+#settings[hidden]{display:none}
+.modal{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#1b1b1f;border-radius:16px;border-top:4px solid var(--red);
+  box-shadow:0 24px 70px #000b;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.modal h3{margin:0;font:800 22px Archivo,sans-serif;display:flex;align-items:center;justify-content:space-between}
+.modal h4{margin:6px 0 0;font:700 12px Archivo,sans-serif;letter-spacing:.08em;color:var(--dim)}
+#settings label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+#settings select,#settings input[type=text]{font:16px Inter,sans-serif;padding:6px 10px;border-radius:8px;background:var(--chip);color:var(--ink);border:0;min-height:42px}
+#settings .srow{display:flex;align-items:center;gap:10px;font-size:15px}
+#settings .srow b{font-weight:600;flex:1}
+#settings .send{display:flex;gap:8px}#settings .send input{flex:1;font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em}
+#settings .send button{background:var(--red);font-weight:700}
+#settings small{color:var(--dim);font-size:13px}
+#settings small a{color:inherit}
+@media (max-width:1250px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{grid-column:1/-1;width:auto;flex-direction:row}.side .panel.fx{flex:2}#fxKnobs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.side{flex-direction:column}#fxKnobs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.pad.hit{animation:none;background:#5a1a1d}}
+
+/* ---------- phone, landscape: two sound pickers on the left, FX on the right, nothing else ---------- */
+html.mobile body{overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+/* the notch (Dynamic Island) side gets extra room; JS sets notch-left / notch-right from the rotation */
+html.mobile .deck{--nl:max(10px,env(safe-area-inset-left));--nr:max(10px,env(safe-area-inset-right));
+  height:100dvh;min-height:0;width:100%;padding:max(6px,env(safe-area-inset-top)) var(--nr) max(6px,env(safe-area-inset-bottom)) var(--nl)}
+html.mobile.notch-left .deck{--nl:max(54px,env(safe-area-inset-left))}
+html.mobile.notch-right .deck{--nr:max(54px,env(safe-area-inset-right))}
+html.mobile header,html.mobile .panel h2,html.mobile .fxhead,
+html.mobile footer,html.mobile .panel.out,html.mobile .stage,html.mobile #kbmini{display:none!important}
+html.mobile .cols{flex:1;min-height:0;display:grid;gap:6px;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"pads fx" "keys fx"}
+html.mobile .panel{padding:6px;gap:6px;border-radius:12px;min-height:0}
+html.mobile .panel.drums{grid-area:pads}html.mobile .panel.keys{grid-area:keys}
+/* sound picker: thin vertical volume | list (as big as possible) | thin arrows */
+html.mobile .panel.drums,html.mobile .panel.keys{flex-direction:row;align-items:stretch}
+html.mobile .vol{order:-1;margin:0;font-size:0;width:22px;flex:none;display:flex;justify-content:center}
+html.mobile .vol input{writing-mode:vertical-lr;direction:rtl;width:12px;height:100%;
+  background:linear-gradient(to top,var(--c) 0 var(--p),#09090a var(--p) 100%)}
+html.mobile .vol input::-webkit-slider-thumb{width:22px;height:9px}
+html.mobile .pick{flex:1;min-height:0;min-width:0;gap:5px}
+html.mobile .wheel{height:auto;min-height:0}
+html.mobile .row{height:var(--row);padding:0 10px;gap:8px}
+html.mobile .row i{font-size:11px;min-width:16px}
+html.mobile .row b{font-size:14px}html.mobile .row.cur b{font-size:16px}html.mobile .row em{font-size:10px}
+html.mobile .lens{height:var(--row);top:var(--lens);border-width:2px}
+html.mobile .arrows,html.mobile .vol,html.mobile .fxh .fxreset{display:none!important}
+html.mobile .fxk{cursor:pointer}html.mobile .fxk:active{background:#141418}
+/* FX: no title, big cards; active knob large, passive flattened to a line */
+html.mobile .side{grid-area:fx;width:auto;flex-direction:column;gap:0;min-height:0;grid-column:auto}
+html.mobile .side .panel.fx{flex:1;padding:6px}
+html.mobile #fxKnobs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html.mobile .fxk{min-height:0;padding:6px}
+html.mobile .fxh{flex-basis:40px;padding:2px 3px}
+html.mobile .fxh:not(.on) .dial{height:12px;width:80%;flex:none}
+html.mobile .fxh .dial{max-height:none}
+html.mobile .fxhh{gap:4px}html.mobile .fxhh b{font-size:12px}html.mobile .fxh .fxv{font-size:11px;line-height:13px}
+html.mobile .fxh .fxreset{width:30px;height:30px;font-size:15px}
+html.mobile .fxk .fxtop{bottom:4px;left:7px;right:7px}html.mobile .fxtop kbd{display:none}
+html.mobile #rotate{display:none}
+@media (orientation:portrait){html.mobile #rotate{display:grid}}
+#rotate{display:none;position:fixed;inset:0;z-index:20;background:var(--body);place-items:center;text-align:center;color:var(--ink);font:600 18px Inter,sans-serif;padding:30px}
+#rotate span{display:block;font-size:44px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="deck">
+  <button id="start"><span>▶ Start playing</span></button>
+  <div id="rotate"><div><span>⟲</span>Turn your phone sideways</div></div>
+  <header>
+    <div class="logo">MPK Jam <b>Web</b></div>
+    <div class="grow"></div>
+    <div id="midiState" class="st">Looking for MIDI…</div>
+    <div id="audioState" class="st wait">…</div>
+    <button id="gear" class="icon">Settings</button>
+  </header>
+
+  <div class="cols">
+    <section class="panel drums">
+      <h2>PADS <small>K4</small></h2>
+      <div class="pick">
+        <div id="kitWheel" class="wheel" aria-label="Drum kits"></div>
+        <div class="arrows">
+          <button id="kitPrev" class="arrow" aria-label="Previous kit">▲</button>
+          <button id="kitNext" class="arrow" aria-label="Next kit">▼</button>
+        </div>
+      </div>
+      <div class="vol">Volume <input id="drumVol" type="range" min="0" max="127"></div>
+      <div class="stage">
+        <div id="pads"></div>
+      </div>
+    </section>
+
+    <section class="panel keys">
+      <h2>KEYS <small id="octLabel">K8</small></h2>
+      <div class="pick">
+        <div id="keysWheel" class="wheel" aria-label="Keyboard sounds"></div>
+        <div class="arrows">
+          <button id="keysPrev" class="arrow" aria-label="Previous sound">▲</button>
+          <button id="keysNext" class="arrow" aria-label="Next sound">▼</button>
+        </div>
+      </div>
+      <div class="vol">Volume <input id="keysVol" type="range" min="0" max="127"></div>
+      <div class="stage">
+        <div class="kbwrap"><div id="kb"></div><div id="kbmini" aria-hidden="true"></div></div>
+      </div>
+    </section>
+    <div class="side">
+    <section class="panel fx">
+      <h2 class="fxhead">FX <small>K1 K2 K3 K5 K6 K7</small><button id="fxResetAll" class="fxall">↺ Reset all</button></h2>
+      <div id="fxKnobs"></div>
+    </section>
+    <section class="panel out">
+      <h2>OUTPUT <small id="vPeak">−∞ dB</small></h2>
+      <div id="viz">
+        <div class="cv mt"><canvas id="vMeter" aria-label="Left and right level"></canvas></div>
+        <div class="vmain">
+          <div class="cv sp"><canvas id="vSpec" aria-label="Spectrum"></canvas></div>
+          <div class="cv wv"><canvas id="vWave" aria-label="Waveform"></canvas></div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </div>
+
+</div>
+
+<div id="settings" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h3 id="setTitle">Settings <button id="closeSettings" class="icon" aria-label="Close">✕</button></h3>
+    <h4>TEXT ON THE MPK SCREEN (DEMO)</h4>
+    <div class="send"><input id="oledText" type="text" maxlength="16" placeholder="Up to 16 characters" autocomplete="off"><button id="oledSend" class="icon">Send</button></div>
+    <small id="oledMsg">Sending may reset latch/arp on the MPK.</small>
+
+    <h4>MIDI CHANNELS</h4>
+    <label>Pads <select id="drumCh"></select></label>
+    <label>Keys <select id="keysCh"></select></label>
+
+    <h4>KNOB ASSIGNMENTS</h4>
+    <div class="srow"><b>Drum kit knob</b><span id="drumCC"></span><button id="learnDrum" class="icon">Learn</button></div>
+    <div class="srow"><b>Keys sound knob</b><span id="keysCC"></span><button id="learnKeys" class="icon">Learn</button></div>
+    <div class="srow"><small style="flex:1">Press "Learn", then turn the knob you want on the MPK. Last control: <span id="lastcc">–</span></small><button id="resetCC" class="icon">Reset to K4 / K8</button></div>
+  </div>
+</div>
+
+<footer>Sounds: <a href="https://schristiancollins.com" target="_blank" rel="noopener">GeneralUser GS</a> by S. Christian Collins (free license) · Sound engine: <a href="https://github.com/spessasus/SpessaSynth" target="_blank" rel="noopener">SpessaSynth</a> (Apache-2.0)</footer>
+<!--SCRIPTS-->
+</body>
+</html>

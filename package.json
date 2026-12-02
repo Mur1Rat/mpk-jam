@@ -1,0 +1,17 @@
+{
+  "name": "mpk-jam",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Play an Akai MPK Mini MK3 freestyle in the browser: drums on pads, instruments on keys, effects on knobs.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "npx --yes http-server dist/site -p 8080 -c-1"
+  },
+  "dependencies": {
+    "spessasynth_lib": "4.4.10"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
